@@ -1,0 +1,2 @@
+import {defineConfig} from '@playwright/test';
+export default defineConfig({testDir:'./e2e',workers:1,timeout:60000,expect:{timeout:10000},use:{baseURL:process.env.TEST_BASE_URL||'http://127.0.0.1:4173',headless:true,channel:'chrome',viewport:{width:1440,height:900},launchOptions:{args:['--enable-webgl','--ignore-gpu-blocklist']},screenshot:'only-on-failure'},webServer:process.env.TEST_BASE_URL?undefined:{command:'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',url:'http://127.0.0.1:4173',reuseExistingServer:false,timeout:30000}});

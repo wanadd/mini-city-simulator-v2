@@ -30,3 +30,17 @@ test('day, night, map layers and mobile viewport screenshots',async({page})=>{
  await expect(page.getByRole('button',{name:'Строить',exact:true})).toBeVisible();await expect(page.getByTestId('scene').locator('canvas')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);await page.screenshot({path:'screenshots/mobile.png'});console.log('Mobile FPS:',await page.getByTestId('scene').getAttribute('data-fps'),'draw calls:',await page.getByTestId('scene').getAttribute('data-drawcalls'));
  await page.getByRole('button',{name:'Строить',exact:true}).click();await expect(page.getByTestId('tool-home')).toBeVisible();await page.getByTestId('tool-home').click();await coordinate(page,1,1);await expect(page.getByText('Жильё — построено')).toBeVisible();
 });
+test('actual canvas pointer builds and camera drag does not build',async({page})=>{
+ await ready(page);await page.getByRole('button',{name:'Новый город',exact:true}).click();await page.getByRole('button',{name:/Чистый участок/}).click();
+ const budget=page.getByTestId('metric-Казна'),canvas=page.getByTestId('scene').locator('canvas');await page.getByTestId('tool-road').click();
+ const b=(await canvas.boundingBox())!,x=b.x+b.width/2,y=b.y+b.height/2;await page.mouse.click(x,y);await expect(budget).not.toHaveText('40 000 ₽');
+ const before=await budget.innerText();await page.mouse.move(x+30,y+40);await page.mouse.down();await page.mouse.move(x+150,y+80,{steps:12});await page.mouse.up();await expect(budget).toHaveText(before);
+ await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:/Осмотр территории/})).toHaveClass(/active/);
+});
+test('mobile touch construction and sharing controls',async({browser})=>{
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});const page=await context.newPage();
+ try{await ready(page);await page.getByRole('button',{name:'Новый город',exact:true}).click();await page.getByRole('button',{name:/Чистый участок/}).click();await page.getByRole('button',{name:'Строить',exact:true}).click();await page.getByTestId('tool-road').click();
+ const box=(await page.getByTestId('scene').locator('canvas').boundingBox())!;await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);await expect(page.getByText('Дорога — построено')).toBeVisible();
+ await page.getByRole('button',{name:'Поделиться',exact:true}).click();await expect(page.locator('#share-url')).toHaveValue(/#city=/);
+ }finally{await context.close()}
+});
